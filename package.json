@@ -1,6 +1,6 @@
 {
   "name": "@hsrcpay/react",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "React components and hooks for HSRCPay: HsrcpayProvider, CardElement, useHsrcpay, useElements, useConfirmPayment",
   "keywords": [
     "hsrcpay",
