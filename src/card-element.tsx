@@ -1,6 +1,6 @@
 import type { CardElement as HsrcpayCardElement, CardElementEvents, CardElementOptions } from "@hsrcpay/web";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { useElements } from "./context";
+import { useElements, useLoadError } from "./context.js";
 
 export type CardElementProps = {
   options?: CardElementOptions;
@@ -11,6 +11,7 @@ export type CardElementProps = {
   onChange?: (event: CardElementEvents["change"]) => void;
   onFocus?: (event: CardElementEvents["focus"]) => void;
   onBlur?: (event: CardElementEvents["blur"]) => void;
+  /** The card iframe did not load, or `hsrcpay.js` itself did not (`error.type` is `load_error`). */
   onLoadError?: (event: CardElementEvents["loaderror"]) => void;
 };
 
@@ -20,6 +21,7 @@ export type CardElementProps = {
  */
 export function CardElement({ options, id, className, style, ...handlers }: CardElementProps) {
   const elements = useElements();
+  const loadError = useLoadError("<CardElement>");
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [element, setElement] = useState<HsrcpayCardElement | null>(null);
   const handlersRef = useRef(handlers);
@@ -47,6 +49,10 @@ export function CardElement({ options, id, className, style, ...handlers }: Card
     };
   }, [elements]);
 
+  useEffect(() => {
+    if (loadError) handlersRef.current.onLoadError?.({ elementType: "card", error: loadError });
+  }, [loadError]);
+
   const appliedKey = useRef(optionsKey);
   useEffect(() => {
     if (!element) {
@@ -55,7 +61,8 @@ export function CardElement({ options, id, className, style, ...handlers }: Card
     }
     if (appliedKey.current === optionsKey) return;
     appliedKey.current = optionsKey;
-    element.update(optionsRef.current ?? {});
+    // Both keys every time: `update()` merges, so an option that was dropped must be named to be reset.
+    element.update({ style: optionsRef.current?.style, disabled: optionsRef.current?.disabled });
   }, [element, optionsKey]);
 
   return <div ref={containerRef} id={id} className={className} style={style} />;

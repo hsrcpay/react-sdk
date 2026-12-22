@@ -13,6 +13,9 @@ Peer dependencies: `react` 18 or 19, `@hsrcpay/web`.
 ## Elements
 
 ```tsx
+"use client"; // Next.js App Router: the promise can not cross from a server component
+
+import { useState } from "react";
 import { loadHsrcpay } from "@hsrcpay/web";
 import { CardElement, HsrcpayProvider, useConfirmPayment } from "@hsrcpay/react";
 
@@ -63,7 +66,8 @@ await confirmPayment({ paymentId, card: { number, expMonth, expYear, cvc, holder
 
 - `<HsrcpayProvider hsrcpay options?>`: `hsrcpay` is `loadHsrcpay()`'s promise, an instance, or null. The first
   instance it resolves to is kept; a later different value is ignored. `options` (`ElementsOptions`) is read once.
-  A rejected or null load leaves the provider empty.
+  A null load leaves the provider empty. A failed load reaches `<CardElement onLoadError>` and `confirmPayment()`; pass
+  the promise of a new `loadHsrcpay()` call to try again.
 - `<CardElement options? id? className? style? onReady? onChange? onFocus? onBlur? onLoadError?>`: mounts the card
   iframe into a `<div>`, destroys it on unmount, calls `update()` when `options` change by value. Renders the empty
   `<div>` on the server.
@@ -80,8 +84,8 @@ The hooks throw when used outside `<HsrcpayProvider>`. Content Security Policy a
 
 ## Develop
 
-`@hsrcpay/web` is linked from a sibling clone (`file:../hsrcpay-web-sdk`, run `bun run build` there first) until it
-is published.
+For development `@hsrcpay/web` comes from a sibling clone of `hsrcpay/web-sdk` in `../hsrcpay-web-sdk` (run
+`bun install` and `bun run build` there first); CI does the same. Users get it from npm as a peer dependency.
 
 ```sh
 bun install
@@ -90,10 +94,12 @@ bun run typecheck
 bun run build
 ```
 
+Releases: `docs/releasing.md`.
+
 ## Not built
 
-- Not published to npm; the dev dependency on `@hsrcpay/web` points to `../hsrcpay-web-sdk` and MUST become the
-  registry version before a release.
+- ES module only, no CommonJS build.
+- One `<CardElement>` per provider.
 - No `usePayment` / `useRetrievePayment` / `useHandleNextAction` hooks; call `useHsrcpay()` and the instance methods.
 - Card only: no components for wallets or other payment methods.
 

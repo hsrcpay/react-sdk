@@ -1,6 +1,6 @@
 import type { CardElement, CardInput, ConfirmPaymentParams, ConfirmPaymentResult, HsrcpayErrorData } from "@hsrcpay/web";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useElements, useHsrcpay } from "./context";
+import { useElements, useHsrcpay, useLoadError } from "./context.js";
 
 /**
  * Elements mode: leave out `element` and `card`; the provider's mounted `<CardElement>` is used. Merchant form mode:
@@ -32,6 +32,7 @@ const fail = (code: string, message: string, type: HsrcpayErrorData["type"] = "v
 export function useConfirmPayment(): UseConfirmPayment {
   const hsrcpay = useHsrcpay();
   const elements = useElements();
+  const loadError = useLoadError("useConfirmPayment()");
   const [processing, setProcessing] = useState(false);
   const [result, setResult] = useState<ConfirmPaymentResult | null>(null);
   const running = useRef(false);
@@ -46,6 +47,7 @@ export function useConfirmPayment(): UseConfirmPayment {
 
   const confirmPayment = useCallback(
     async ({ paymentId, savePaymentMethod, element, card }: UseConfirmPaymentParams): Promise<ConfirmPaymentResult> => {
+      if (!hsrcpay && loadError) return { error: loadError };
       if (!hsrcpay) return fail("not_loaded", "hsrcpay.js has not loaded yet.", "load_error");
       if (running.current) return fail("confirm_in_progress", "A confirm is already running for this hook.");
       if (element && card) return fail("element_and_card", "Pass either element or card, not both.");
@@ -79,7 +81,7 @@ export function useConfirmPayment(): UseConfirmPayment {
         if (mounted.current) setProcessing(false);
       }
     },
-    [hsrcpay, elements],
+    [hsrcpay, elements, loadError],
   );
 
   const reset = useCallback(() => setResult(null), []);

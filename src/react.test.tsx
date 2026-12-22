@@ -98,6 +98,31 @@ describe("HsrcpayProvider", () => {
     expect(current).toBeNull();
   });
 
+  test("a failed load reaches onLoadError and confirmPayment, and a new promise recovers", async () => {
+    const failure = { type: "load_error" as const, code: "script_failed", message: "Could not load." };
+    const failed = Promise.reject(failure);
+    failed.catch(() => undefined);
+    const events: unknown[] = [];
+    const hook: { current: UseConfirmPayment | null } = { current: null };
+    function Probe() {
+      hook.current = useConfirmPayment();
+      return <CardElement onLoadError={(event) => events.push(event)} />;
+    }
+    const app = (promise: Promise<Hsrcpay | null>) => (
+      <HsrcpayProvider hsrcpay={promise}>
+        <Probe />
+      </HsrcpayProvider>
+    );
+    await render(app(failed));
+    expect(events).toEqual([{ elementType: "card", error: failure }]);
+    expect(await hook.current!.confirmPayment({ paymentId: "p" })).toEqual({ error: failure });
+
+    const hsrcpay = new FakeHsrcpay();
+    await rerender(app(Promise.resolve(hsrcpay)));
+    expect(hsrcpay.elementsCreated[0]!.card!.mountedInto).not.toBeNull();
+    expect(events).toHaveLength(1);
+  });
+
   test("hooks throw outside the provider", async () => {
     function Probe() {
       useHsrcpay();
@@ -171,6 +196,15 @@ describe("CardElement", () => {
       </HsrcpayProvider>,
     );
     expect(card.updates).toEqual([{ disabled: true }]);
+
+    await rerender(
+      <HsrcpayProvider hsrcpay={hsrcpay}>
+        <CardElement />
+      </HsrcpayProvider>,
+    );
+    // `update()` merges in the runtime: a dropped option is named, so it goes back to its default.
+    expect(Object.keys(card.updates.at(-1)!).sort()).toEqual(["disabled", "style"]);
+    expect(card.updates.at(-1)!.disabled).toBeUndefined();
   });
 
   test("survives StrictMode double effects with one live element", async () => {

@@ -1,6 +1,6 @@
 {
   "name": "@hsrcpay/react",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "React components and hooks for HSRCPay: HsrcpayProvider, CardElement, useHsrcpay, useElements, useConfirmPayment",
   "keywords": [
     "hsrcpay",
@@ -32,8 +32,9 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
@@ -42,12 +43,13 @@
     "NOTICE"
   ],
   "scripts": {
-    "build": "rm -rf dist && NODE_ENV=production bun build ./src/index.ts --outdir dist --target browser --format esm --external react --external react-dom --external @hsrcpay/web && bun ./node_modules/typescript/bin/tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && NODE_ENV=production bun build ./src/index.ts --outdir dist --banner '\"use client\";' --target browser --format esm --external react --external react-dom --external @hsrcpay/web && bun ./node_modules/typescript/bin/tsc -p tsconfig.build.json",
     "typecheck": "bun ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.json",
-    "test": "bun test"
+    "test": "bun test",
+    "prepublishOnly": "bun run build"
   },
   "peerDependencies": {
-    "@hsrcpay/web": "^0.1.0",
+    "@hsrcpay/web": ">=0.1.0 <1.0.0",
     "react": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
